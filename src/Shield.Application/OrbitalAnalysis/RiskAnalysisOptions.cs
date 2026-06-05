@@ -10,4 +10,8 @@ public sealed record RiskAnalysisOptions
     public TimeSpan Window { get; init; } = TimeSpan.FromHours(12);
     public TimeSpan Step { get; init; } = TimeSpan.FromMinutes(1);
     public TimeSpan Interval { get; init; } = TimeSpan.FromHours(2);
+    public double CriticalDistanceKm { get; init; } = 10;
+    public double HighDistanceKm { get; init; } = 50;
+    public double MediumDistanceKm { get; init; } = 100;
+    public double LowDistanceKm { get; init; } = 250;
 }

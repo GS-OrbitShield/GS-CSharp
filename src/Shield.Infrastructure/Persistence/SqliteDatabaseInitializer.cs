@@ -76,5 +76,18 @@ CREATE TABLE IF NOT EXISTS analysis_targets (
     mean_anomaly_deg REAL NOT NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS analysis_alerts (
+    id TEXT PRIMARY KEY,
+    target_id TEXT NOT NULL,
+    target_name TEXT NOT NULL,
+    candidate_group TEXT NOT NULL,
+    candidate_norad_id TEXT NOT NULL,
+    candidate_name TEXT NOT NULL,
+    distance_km REAL NOT NULL,
+    approach_time TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """;
 }

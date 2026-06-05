@@ -19,6 +19,7 @@ builder.Services.AddSingleton<SqliteDatabaseInitializer>();
 builder.Services.AddSingleton<ITleRepository, TleRepository>();
 builder.Services.AddSingleton<IGroupSyncRepository, GroupSyncRepository>();
 builder.Services.AddSingleton<IAnalysisTargetRepository, AnalysisTargetRepository>();
+builder.Services.AddSingleton<IAnalysisAlertRepository, AnalysisAlertRepository>();
 builder.Services.AddSingleton<CandidateSelector>();
 builder.Services.AddSingleton<SyntheticTleFactory>();
 builder.Services.AddSingleton<ProximityAnalyzer>();

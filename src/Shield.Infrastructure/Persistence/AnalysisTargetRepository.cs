@@ -78,12 +78,25 @@ ORDER BY created_at DESC;
     {
         await using var connection = connectionFactory.CreateConnection();
         await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
-        await using var command = connection.CreateCommand();
-        command.CommandText = "DELETE FROM analysis_targets WHERE id = $id;";
-        command.Parameters.AddWithValue("$id", id.ToString());
+        await using (var deleteAlerts = connection.CreateCommand())
+        {
+            deleteAlerts.Transaction = (SqliteTransaction)transaction;
+            deleteAlerts.CommandText = "DELETE FROM analysis_alerts WHERE target_id = $id;";
+            deleteAlerts.Parameters.AddWithValue("$id", id.ToString());
+            await deleteAlerts.ExecuteNonQueryAsync(cancellationToken);
+        }
 
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await using (var deleteTarget = connection.CreateCommand())
+        {
+            deleteTarget.Transaction = (SqliteTransaction)transaction;
+            deleteTarget.CommandText = "DELETE FROM analysis_targets WHERE id = $id;";
+            deleteTarget.Parameters.AddWithValue("$id", id.ToString());
+            await deleteTarget.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static void AddParameters(SqliteCommand command, AnalysisTarget target)

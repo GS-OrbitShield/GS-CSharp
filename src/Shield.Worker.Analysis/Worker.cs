@@ -7,6 +7,7 @@ namespace Shield.Worker.Analysis;
 public class Worker(
     AnalyzeRiskUseCase analyzeRisk,
     IAnalysisTargetRepository targetRepository,
+    IAnalysisAlertRepository alertRepository,
     IOptions<RiskAnalysisOptions> options,
     ILogger<Worker> logger) : BackgroundService
 {
@@ -37,13 +38,16 @@ public class Worker(
                         target.Id);
 
                     var result = await analyzeRisk.ExecuteAsync(ToRequest(target, analysisOptions), stoppingToken);
+                    var alerts = CreateAlerts(target, result.CloseApproaches, analysisOptions);
+                    await alertRepository.ReplaceForTargetAsync(target.Id, alerts, stoppingToken);
 
                     logger.LogInformation(
-                        "Risk analysis finished target={TargetName} id={TargetId} candidates_selected={CandidatesSelected} candidates_propagated={CandidatesPropagated}",
+                        "Risk analysis finished target={TargetName} id={TargetId} candidates_selected={CandidatesSelected} candidates_propagated={CandidatesPropagated} alerts={Alerts}",
                         target.Name,
                         target.Id,
                         result.CandidatesSelected,
-                        result.CandidatesPropagated);
+                        result.CandidatesPropagated,
+                        alerts.Count);
 
                     foreach (var approach in result.CloseApproaches)
                     {
@@ -93,5 +97,61 @@ public class Worker(
             Window = options.Window,
             Step = options.Step
         };
+    }
+
+    private static IReadOnlyCollection<AnalysisAlert> CreateAlerts(
+        AnalysisTarget target,
+        IReadOnlyCollection<CloseApproach> closeApproaches,
+        RiskAnalysisOptions options)
+    {
+        var alerts = new List<AnalysisAlert>();
+        foreach (var approach in closeApproaches)
+        {
+            var severity = GetSeverity(approach.DistanceKm, options);
+            if (severity is null)
+            {
+                continue;
+            }
+
+            alerts.Add(new AnalysisAlert
+            {
+                TargetId = target.Id,
+                TargetName = target.Name,
+                CandidateGroup = approach.Candidate.Group,
+                CandidateNoradId = approach.Candidate.NoradId,
+                CandidateName = approach.Candidate.Name,
+                DistanceKm = approach.DistanceKm,
+                ApproachTime = approach.Time,
+                Severity = severity.Value,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        return alerts;
+    }
+
+    private static AlertSeverity? GetSeverity(double distanceKm, RiskAnalysisOptions options)
+    {
+        if (distanceKm <= options.CriticalDistanceKm)
+        {
+            return AlertSeverity.Critical;
+        }
+
+        if (distanceKm <= options.HighDistanceKm)
+        {
+            return AlertSeverity.High;
+        }
+
+        if (distanceKm <= options.MediumDistanceKm)
+        {
+            return AlertSeverity.Medium;
+        }
+
+        if (distanceKm <= options.LowDistanceKm)
+        {
+            return AlertSeverity.Low;
+        }
+
+        return null;
     }
 }
