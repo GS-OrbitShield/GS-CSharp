@@ -1,6 +1,7 @@
 using Shield.Worker.Analysis;
 using Shield.Application.OrbitalAnalysis;
 using Shield.Application.Propagation;
+using Shield.Domain.Analysis;
 using Shield.Domain.Catalog;
 using Shield.Infrastructure.Persistence;
 using Shield.Infrastructure.Propagation;
@@ -17,6 +18,7 @@ builder.Services.AddSingleton<SqliteConnectionFactory>();
 builder.Services.AddSingleton<SqliteDatabaseInitializer>();
 builder.Services.AddSingleton<ITleRepository, TleRepository>();
 builder.Services.AddSingleton<IGroupSyncRepository, GroupSyncRepository>();
+builder.Services.AddSingleton<IAnalysisTargetRepository, AnalysisTargetRepository>();
 builder.Services.AddSingleton<CandidateSelector>();
 builder.Services.AddSingleton<SyntheticTleFactory>();
 builder.Services.AddSingleton<ProximityAnalyzer>();

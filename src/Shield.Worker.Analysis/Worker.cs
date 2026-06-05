@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Options;
 using Shield.Application.OrbitalAnalysis;
+using Shield.Domain.Analysis;
 
 namespace Shield.Worker.Analysis;
 
 public class Worker(
     AnalyzeRiskUseCase analyzeRisk,
+    IAnalysisTargetRepository targetRepository,
     IOptions<RiskAnalysisOptions> options,
     ILogger<Worker> logger) : BackgroundService
 {
@@ -20,25 +22,39 @@ public class Worker(
         {
             try
             {
-                logger.LogInformation(
-                    "Starting risk analysis target={TargetName}.",
-                    analysisOptions.Target.Name);
-
-                var result = await analyzeRisk.ExecuteAsync(analysisOptions, stoppingToken);
-
-                logger.LogInformation(
-                    "Risk analysis finished. candidates_selected={CandidatesSelected} candidates_propagated={CandidatesPropagated}",
-                    result.CandidatesSelected,
-                    result.CandidatesPropagated);
-
-                foreach (var approach in result.CloseApproaches)
+                var targets = await targetRepository.ListAsync(stoppingToken);
+                if (targets.Count == 0)
                 {
                     logger.LogInformation(
-                        "close-approach candidate={Group}/{NoradId} distance_km={DistanceKm:F3} time={Time:O}",
-                        approach.Candidate.Group,
-                        approach.Candidate.NoradId,
-                        approach.DistanceKm,
-                        approach.Time);
+                        "No analysis targets registered. Waiting for the next cycle.");
+                }
+
+                foreach (var target in targets)
+                {
+                    logger.LogInformation(
+                        "Starting risk analysis target={TargetName} id={TargetId}.",
+                        target.Name,
+                        target.Id);
+
+                    var result = await analyzeRisk.ExecuteAsync(ToRequest(target, analysisOptions), stoppingToken);
+
+                    logger.LogInformation(
+                        "Risk analysis finished target={TargetName} id={TargetId} candidates_selected={CandidatesSelected} candidates_propagated={CandidatesPropagated}",
+                        target.Name,
+                        target.Id,
+                        result.CandidatesSelected,
+                        result.CandidatesPropagated);
+
+                    foreach (var approach in result.CloseApproaches)
+                    {
+                        logger.LogInformation(
+                            "close-approach target={TargetName} candidate={Group}/{NoradId} distance_km={DistanceKm:F3} time={Time:O}",
+                            target.Name,
+                            approach.Candidate.Group,
+                            approach.Candidate.NoradId,
+                            approach.DistanceKm,
+                            approach.Time);
+                    }
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -52,5 +68,30 @@ public class Worker(
 
             await Task.Delay(analysisOptions.Interval, stoppingToken);
         }
+    }
+
+    private static RiskAnalysisRequest ToRequest(AnalysisTarget target, RiskAnalysisOptions options)
+    {
+        return new RiskAnalysisRequest
+        {
+            Target = new SyntheticTargetOptions
+            {
+                Name = target.Name,
+                EpochUtc = target.EpochUtc,
+                InclinationDeg = target.InclinationDeg,
+                Eccentricity = target.Eccentricity,
+                MeanMotionRevPerDay = target.MeanMotionRevPerDay,
+                RaanDeg = target.RaanDeg,
+                ArgumentOfPerigeeDeg = target.ArgumentOfPerigeeDeg,
+                MeanAnomalyDeg = target.MeanAnomalyDeg
+            },
+            CandidateGroups = options.CandidateGroups,
+            MaxMeanMotionDelta = options.MaxMeanMotionDelta,
+            MaxInclinationDelta = options.MaxInclinationDelta,
+            MaxResults = options.MaxResults,
+            MaxDegreeOfParallelism = options.MaxDegreeOfParallelism,
+            Window = options.Window,
+            Step = options.Step
+        };
     }
 }

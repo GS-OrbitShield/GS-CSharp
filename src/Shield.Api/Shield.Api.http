@@ -1,0 +1,6 @@
+@Shield.Api_HostAddress = http://localhost:0
+
+GET {{Shield.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

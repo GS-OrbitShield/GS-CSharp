@@ -63,5 +63,18 @@ CREATE TABLE IF NOT EXISTS group_syncs (
     last_error TEXT NOT NULL,
     last_success INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS analysis_targets (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    epoch_utc TEXT NOT NULL,
+    inclination_deg REAL NOT NULL,
+    eccentricity REAL NOT NULL,
+    mean_motion_rev_per_day REAL NOT NULL,
+    raan_deg REAL NOT NULL,
+    argument_of_perigee_deg REAL NOT NULL,
+    mean_anomaly_deg REAL NOT NULL,
+    created_at TEXT NOT NULL
+);
 """;
 }

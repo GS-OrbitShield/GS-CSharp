@@ -1,0 +1,50 @@
+using Shield.Application.OrbitalAnalysis;
+using Shield.Domain.Analysis;
+using Shield.Infrastructure.Persistence;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+builder.Services.AddSingleton(new DatabaseOptions
+{
+    ConnectionString = $"Data Source={Path.Combine(FindProjectRoot(), "data", "shield.db")}"
+});
+builder.Services.AddSingleton<SqliteConnectionFactory>();
+builder.Services.AddSingleton<SqliteDatabaseInitializer>();
+builder.Services.AddSingleton<IAnalysisTargetRepository, AnalysisTargetRepository>();
+builder.Services.AddSingleton<SyntheticTleFactory>();
+
+var app = builder.Build();
+
+await app.Services.GetRequiredService<SqliteDatabaseInitializer>().InitializeAsync(CancellationToken.None);
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
+
+static string FindProjectRoot()
+{
+    var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
+
+    while (directory is not null)
+    {
+        if (File.Exists(Path.Combine(directory.FullName, "Shield.slnx")))
+        {
+            return directory.FullName;
+        }
+
+        directory = directory.Parent;
+    }
+
+    return Directory.GetCurrentDirectory();
+}
