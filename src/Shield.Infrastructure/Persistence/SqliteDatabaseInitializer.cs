@@ -1,0 +1,67 @@
+using Microsoft.Data.Sqlite;
+
+namespace Shield.Infrastructure.Persistence;
+
+public sealed class SqliteDatabaseInitializer(SqliteConnectionFactory connectionFactory, DatabaseOptions options)
+{
+    public async Task InitializeAsync(CancellationToken cancellationToken)
+    {
+        EnsureDatabaseDirectory();
+
+        await using var connection = connectionFactory.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+
+        await ExecuteAsync(connection, "PRAGMA journal_mode=WAL;", cancellationToken);
+        await ExecuteAsync(connection, "PRAGMA busy_timeout=5000;", cancellationToken);
+        await ExecuteAsync(connection, Schema, cancellationToken);
+    }
+
+    private void EnsureDatabaseDirectory()
+    {
+        var builder = new SqliteConnectionStringBuilder(options.ConnectionString);
+        var dataSource = builder.DataSource;
+
+        if (string.IsNullOrWhiteSpace(dataSource) || dataSource.Equals(":memory:", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var directory = Path.GetDirectoryName(Path.GetFullPath(dataSource));
+        if (!string.IsNullOrWhiteSpace(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+    }
+
+    private static async Task ExecuteAsync(
+        SqliteConnection connection,
+        string commandText,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = commandText;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private const string Schema = """
+CREATE TABLE IF NOT EXISTS tles (
+    group_name TEXT NOT NULL,
+    norad_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    line1 TEXT NOT NULL,
+    line2 TEXT NOT NULL,
+    inclination REAL NOT NULL,
+    eccentricity REAL NOT NULL,
+    mean_motion REAL NOT NULL,
+    PRIMARY KEY (group_name, norad_id)
+);
+
+CREATE TABLE IF NOT EXISTS group_syncs (
+    group_name TEXT PRIMARY KEY,
+    synced_at TEXT NOT NULL,
+    tle_count INTEGER NOT NULL,
+    last_error TEXT NOT NULL,
+    last_success INTEGER NOT NULL
+);
+""";
+}

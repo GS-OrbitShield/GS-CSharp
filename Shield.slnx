@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Shield.Application/Shield.Application.csproj" />
+    <Project Path="src/Shield.Domain/Shield.Domain.csproj" />
+    <Project Path="src/Shield.Infrastructure/Shield.Infrastructure.csproj" />
+    <Project Path="src/Shield.Worker.Sync/Shield.Worker.Sync.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,6 @@
+data/
+.dotnet/
+bin/
+obj/
+**/bin/
+**/obj/
