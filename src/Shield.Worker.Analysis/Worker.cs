@@ -21,9 +21,8 @@ public class Worker(
             try
             {
                 logger.LogInformation(
-                    "Starting risk analysis target={TargetGroup}/{TargetNoradId}.",
-                    analysisOptions.TargetGroup,
-                    analysisOptions.TargetNoradId);
+                    "Starting risk analysis target={TargetName}.",
+                    analysisOptions.Target.Name);
 
                 var result = await analyzeRisk.ExecuteAsync(analysisOptions, stoppingToken);
 

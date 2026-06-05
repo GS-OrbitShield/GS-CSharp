@@ -1,47 +1,38 @@
 using System.Collections.Concurrent;
 using Shield.Application.Propagation;
-using Shield.Domain.Catalog;
 
 namespace Shield.Application.OrbitalAnalysis;
 
 public sealed class AnalyzeRiskUseCase(
-    ITleRepository tleRepository,
     CandidateSelector candidateSelector,
+    SyntheticTleFactory syntheticTleFactory,
     IOrbitPropagationService propagationService,
     ProximityAnalyzer proximityAnalyzer)
 {
     public async Task<RiskAnalysisResult> ExecuteAsync(
-        RiskAnalysisOptions options,
+        RiskAnalysisRequest request,
         CancellationToken cancellationToken)
     {
-        var target = await tleRepository.GetByNoradIdAsync(
-            options.TargetGroup,
-            options.TargetNoradId,
-            cancellationToken);
+        var target = syntheticTleFactory.Create(request.Target);
 
-        if (target is null)
+        if (request.CandidateGroups.Length == 0)
         {
-            throw new InvalidOperationException(
-                $"Target not found: group='{options.TargetGroup}' norad_id='{options.TargetNoradId}'.");
+            throw new InvalidOperationException("Risk analysis requires at least one candidate group.");
         }
-
-        var groups = options.CandidateGroups.Length == 0
-            ? [options.TargetGroup]
-            : options.CandidateGroups;
 
         var candidates = await candidateSelector.SelectCandidatesAsync(target, new CandidateSelectionConfig
         {
-            Groups = groups,
-            MaxMeanMotionDelta = options.MaxMeanMotionDelta,
-            MaxInclinationDelta = options.MaxInclinationDelta
+            Groups = request.CandidateGroups,
+            MaxMeanMotionDelta = request.MaxMeanMotionDelta,
+            MaxInclinationDelta = request.MaxInclinationDelta
         }, cancellationToken);
 
         var startedAt = DateTime.UtcNow;
         var config = new PropagationConfig
         {
             StartTime = startedAt,
-            EndTime = startedAt.Add(options.Window),
-            Step = options.Step
+            EndTime = startedAt.Add(request.Window),
+            Step = request.Step
         };
 
         var targetStates = await propagationService.PropagateAsync(target, config, cancellationToken);
@@ -55,7 +46,7 @@ public sealed class AnalyzeRiskUseCase(
         await Parallel.ForEachAsync(candidates, new ParallelOptions
         {
             CancellationToken = cancellationToken,
-            MaxDegreeOfParallelism = Math.Max(1, options.MaxDegreeOfParallelism)
+            MaxDegreeOfParallelism = Math.Max(1, request.MaxDegreeOfParallelism)
         }, async (candidate, token) =>
         {
             var states = await propagationService.PropagateAsync(candidate, config, token);
@@ -69,7 +60,7 @@ public sealed class AnalyzeRiskUseCase(
         var closeApproaches = proximityAnalyzer.Analyze(
             targetObject,
             propagatedCandidates.ToArray(),
-            options.MaxResults);
+            request.MaxResults);
 
         return new RiskAnalysisResult
         {
