@@ -1,46 +1,45 @@
 using Microsoft.AspNetCore.Mvc;
 using Shield.Api.Contracts;
-using Shield.Domain.Webhooks;
+using Shield.Api.Validation;
+using Shield.Application.Webhooks;
 
 namespace Shield.Api.Controllers;
 
 [ApiController]
 [Route("webhooks")]
-public sealed class WebhooksController(IWebhookRepository webhookRepository) : ControllerBase
+public sealed class WebhooksController(
+    CreateWebhookUseCase createWebhook,
+    ListWebhooksUseCase listWebhooks,
+    DeleteWebhookUseCase deleteWebhook) : ControllerBase
 {
     [HttpPost]
     public async Task<ActionResult<WebhookResponse>> CreateAsync(
         CreateWebhookRequest request,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Name))
+        var errors = CreateWebhookRequestValidator.Validate(request);
+        if (errors.Count > 0)
         {
-            return BadRequest("Webhook name is required.");
+            return ApiValidationProblem.BadRequest(
+                this,
+                "Invalid webhook.",
+                errors);
         }
 
-        if (!Uri.TryCreate(request.Url, UriKind.Absolute, out var uri) ||
-            uri.Scheme is not ("http" or "https"))
-        {
-            return BadRequest("Webhook URL must be an absolute HTTP or HTTPS URL.");
-        }
-
-        var webhook = new WebhookSubscription
+        var webhook = await createWebhook.ExecuteAsync(new CreateWebhookCommand
         {
             Name = request.Name,
-            Url = uri.ToString(),
-            CreatedAt = DateTime.UtcNow
-        };
+            Url = request.Url
+        }, cancellationToken);
 
-        await webhookRepository.AddAsync(webhook, cancellationToken);
-
-        return Created("/webhooks", WebhookResponse.FromWebhook(webhook));
+        return Created($"/webhooks/{webhook.Id}", WebhookResponse.FromWebhook(webhook));
     }
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyCollection<WebhookResponse>>> ListAsync(
         CancellationToken cancellationToken)
     {
-        var webhooks = await webhookRepository.ListAsync(cancellationToken);
+        var webhooks = await listWebhooks.ExecuteAsync(cancellationToken);
         var response = webhooks
             .Select(WebhookResponse.FromWebhook)
             .ToArray();
@@ -51,7 +50,7 @@ public sealed class WebhooksController(IWebhookRepository webhookRepository) : C
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        await webhookRepository.DeleteAsync(id, cancellationToken);
+        await deleteWebhook.ExecuteAsync(id, cancellationToken);
 
         return NoContent();
     }

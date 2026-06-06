@@ -1,22 +1,32 @@
 using Microsoft.AspNetCore.Mvc;
 using Shield.Api.Contracts;
-using Shield.Application.OrbitalAnalysis;
-using Shield.Domain.Analysis;
+using Shield.Api.Validation;
+using Shield.Application.AnalysisTargets;
 
 namespace Shield.Api.Controllers;
 
 [ApiController]
 [Route("targets")]
 public sealed class AnalysisTargetsController(
-    IAnalysisTargetRepository targetRepository,
-    SyntheticTleFactory syntheticTleFactory) : ControllerBase
+    CreateAnalysisTargetUseCase createAnalysisTarget,
+    ListAnalysisTargetsUseCase listAnalysisTargets,
+    DeleteAnalysisTargetUseCase deleteAnalysisTarget) : ControllerBase
 {
     [HttpPost]
     public async Task<ActionResult<AnalysisTargetResponse>> CreateAsync(
         CreateAnalysisTargetRequest request,
         CancellationToken cancellationToken)
     {
-        var target = new AnalysisTarget
+        var errors = CreateAnalysisTargetRequestValidator.Validate(request);
+        if (errors.Count > 0)
+        {
+            return ApiValidationProblem.BadRequest(
+                this,
+                "Invalid analysis target.",
+                errors);
+        }
+
+        var target = await createAnalysisTarget.ExecuteAsync(new CreateAnalysisTargetCommand
         {
             Name = request.Name,
             EpochUtc = request.EpochUtc,
@@ -25,32 +35,17 @@ public sealed class AnalysisTargetsController(
             MeanMotionRevPerDay = request.MeanMotionRevPerDay,
             RaanDeg = request.RaanDeg,
             ArgumentOfPerigeeDeg = request.ArgumentOfPerigeeDeg,
-            MeanAnomalyDeg = request.MeanAnomalyDeg,
-            CreatedAt = DateTime.UtcNow
-        };
+            MeanAnomalyDeg = request.MeanAnomalyDeg
+        }, cancellationToken);
 
-        syntheticTleFactory.Create(new SyntheticTargetOptions
-        {
-            Name = target.Name,
-            EpochUtc = target.EpochUtc,
-            InclinationDeg = target.InclinationDeg,
-            Eccentricity = target.Eccentricity,
-            MeanMotionRevPerDay = target.MeanMotionRevPerDay,
-            RaanDeg = target.RaanDeg,
-            ArgumentOfPerigeeDeg = target.ArgumentOfPerigeeDeg,
-            MeanAnomalyDeg = target.MeanAnomalyDeg
-        });
-
-        await targetRepository.AddAsync(target, cancellationToken);
-
-        return Created("/targets", AnalysisTargetResponse.FromTarget(target));
+        return Created($"/targets/{target.Id}", AnalysisTargetResponse.FromTarget(target));
     }
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyCollection<AnalysisTargetResponse>>> ListAsync(
         CancellationToken cancellationToken)
     {
-        var targets = await targetRepository.ListAsync(cancellationToken);
+        var targets = await listAnalysisTargets.ExecuteAsync(cancellationToken);
         var response = targets
             .Select(AnalysisTargetResponse.FromTarget)
             .ToArray();
@@ -61,7 +56,7 @@ public sealed class AnalysisTargetsController(
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        await targetRepository.DeleteAsync(id, cancellationToken);
+        await deleteAnalysisTarget.ExecuteAsync(id, cancellationToken);
 
         return NoContent();
     }

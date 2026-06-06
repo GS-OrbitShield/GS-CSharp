@@ -1,4 +1,6 @@
+using Shield.Application.AnalysisTargets;
 using Shield.Application.OrbitalAnalysis;
+using Shield.Application.Webhooks;
 using Shield.Domain.Analysis;
 using Shield.Domain.Webhooks;
 using Shield.Infrastructure.Persistence;
@@ -18,6 +20,12 @@ builder.Services.AddSingleton<IAnalysisAlertRepository, AnalysisAlertRepository>
 builder.Services.AddSingleton<IAnalysisAlertSimulationRepository, AnalysisAlertSimulationRepository>();
 builder.Services.AddSingleton<IWebhookRepository, WebhookRepository>();
 builder.Services.AddSingleton<SyntheticTleFactory>();
+builder.Services.AddSingleton<CreateAnalysisTargetUseCase>();
+builder.Services.AddSingleton<ListAnalysisTargetsUseCase>();
+builder.Services.AddSingleton<DeleteAnalysisTargetUseCase>();
+builder.Services.AddSingleton<CreateWebhookUseCase>();
+builder.Services.AddSingleton<ListWebhooksUseCase>();
+builder.Services.AddSingleton<DeleteWebhookUseCase>();
 
 var app = builder.Build();
 
