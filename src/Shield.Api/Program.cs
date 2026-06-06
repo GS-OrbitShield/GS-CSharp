@@ -1,5 +1,6 @@
 using Shield.Application.OrbitalAnalysis;
 using Shield.Domain.Analysis;
+using Shield.Domain.Webhooks;
 using Shield.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +16,7 @@ builder.Services.AddSingleton<SqliteDatabaseInitializer>();
 builder.Services.AddSingleton<IAnalysisTargetRepository, AnalysisTargetRepository>();
 builder.Services.AddSingleton<IAnalysisAlertRepository, AnalysisAlertRepository>();
 builder.Services.AddSingleton<IAnalysisAlertSimulationRepository, AnalysisAlertSimulationRepository>();
+builder.Services.AddSingleton<IWebhookRepository, WebhookRepository>();
 builder.Services.AddSingleton<SyntheticTleFactory>();
 
 var app = builder.Build();

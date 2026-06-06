@@ -10,6 +10,7 @@ public class Worker(
     IAnalysisTargetRepository targetRepository,
     IAnalysisAlertRepository alertRepository,
     IAnalysisAlertSimulationRepository simulationRepository,
+    WebhookDispatcher webhookDispatcher,
     IOptions<RiskAnalysisOptions> options,
     ILogger<Worker> logger) : BackgroundService
 {
@@ -51,6 +52,10 @@ public class Worker(
                         await simulationRepository.AddManyAsync(
                             generatedAlert.Alert.Id,
                             generatedAlert.SimulationPoints,
+                            stoppingToken);
+
+                        await webhookDispatcher.DispatchAlertAsync(
+                            generatedAlert.Alert,
                             stoppingToken);
                     }
 

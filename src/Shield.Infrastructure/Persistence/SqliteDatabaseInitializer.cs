@@ -108,5 +108,12 @@ CREATE TABLE IF NOT EXISTS analysis_alert_simulation_points (
     candidate_longitude_deg REAL NOT NULL,
     candidate_altitude_km REAL NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS webhooks (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    url TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """;
 }
