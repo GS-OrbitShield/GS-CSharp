@@ -246,9 +246,4 @@ public class Worker(
     private sealed record GeneratedAlert(
         AnalysisAlert Alert,
         IReadOnlyCollection<AnalysisAlertSimulationPoint> SimulationPoints);
-
-    private sealed record GeoPoint(
-        double LatitudeDeg,
-        double LongitudeDeg,
-        double AltitudeKm);
 }
