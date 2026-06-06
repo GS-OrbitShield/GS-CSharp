@@ -7,5 +7,7 @@ public interface IAnalysisAlertRepository
         IReadOnlyCollection<AnalysisAlert> alerts,
         CancellationToken cancellationToken);
 
+    Task<AnalysisAlert?> GetAsync(Guid id, CancellationToken cancellationToken);
+
     Task<IReadOnlyCollection<AnalysisAlert>> ListAsync(CancellationToken cancellationToken);
 }

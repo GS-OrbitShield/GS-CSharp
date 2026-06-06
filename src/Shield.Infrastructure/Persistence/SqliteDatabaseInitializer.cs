@@ -89,5 +89,24 @@ CREATE TABLE IF NOT EXISTS analysis_alerts (
     severity TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS analysis_alert_simulation_points (
+    id TEXT PRIMARY KEY,
+    alert_id TEXT NOT NULL,
+    time TEXT NOT NULL,
+    distance_km REAL NOT NULL,
+    target_position_x_km REAL NOT NULL,
+    target_position_y_km REAL NOT NULL,
+    target_position_z_km REAL NOT NULL,
+    target_latitude_deg REAL NOT NULL,
+    target_longitude_deg REAL NOT NULL,
+    target_altitude_km REAL NOT NULL,
+    candidate_position_x_km REAL NOT NULL,
+    candidate_position_y_km REAL NOT NULL,
+    candidate_position_z_km REAL NOT NULL,
+    candidate_latitude_deg REAL NOT NULL,
+    candidate_longitude_deg REAL NOT NULL,
+    candidate_altitude_km REAL NOT NULL
+);
 """;
 }

@@ -14,6 +14,7 @@ builder.Services.AddSingleton<SqliteConnectionFactory>();
 builder.Services.AddSingleton<SqliteDatabaseInitializer>();
 builder.Services.AddSingleton<IAnalysisTargetRepository, AnalysisTargetRepository>();
 builder.Services.AddSingleton<IAnalysisAlertRepository, AnalysisAlertRepository>();
+builder.Services.AddSingleton<IAnalysisAlertSimulationRepository, AnalysisAlertSimulationRepository>();
 builder.Services.AddSingleton<SyntheticTleFactory>();
 
 var app = builder.Build();

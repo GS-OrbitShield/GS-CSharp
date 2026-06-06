@@ -6,7 +6,9 @@ namespace Shield.Api.Controllers;
 
 [ApiController]
 [Route("alerts")]
-public sealed class AnalysisAlertsController(IAnalysisAlertRepository alertRepository) : ControllerBase
+public sealed class AnalysisAlertsController(
+    IAnalysisAlertRepository alertRepository,
+    IAnalysisAlertSimulationRepository simulationRepository) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyCollection<AnalysisAlertResponse>>> ListAsync(
@@ -18,5 +20,21 @@ public sealed class AnalysisAlertsController(IAnalysisAlertRepository alertRepos
             .ToArray();
 
         return Ok(response);
+    }
+
+    [HttpGet("{id:guid}/simulation")]
+    public async Task<ActionResult<AlertSimulationResponse>> GetSimulationAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var alert = await alertRepository.GetAsync(id, cancellationToken);
+        if (alert is null)
+        {
+            return NotFound();
+        }
+
+        var points = await simulationRepository.ListByAlertAsync(id, cancellationToken);
+
+        return Ok(AlertSimulationResponse.FromAlert(alert, points));
     }
 }

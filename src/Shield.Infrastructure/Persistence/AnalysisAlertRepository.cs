@@ -17,7 +17,14 @@ public sealed class AnalysisAlertRepository(SqliteConnectionFactory connectionFa
         await using (var delete = connection.CreateCommand())
         {
             delete.Transaction = (SqliteTransaction)transaction;
-            delete.CommandText = "DELETE FROM analysis_alerts WHERE target_id = $target_id;";
+            delete.CommandText = """
+DELETE FROM analysis_alert_simulation_points
+WHERE alert_id IN (
+    SELECT id FROM analysis_alerts WHERE target_id = $target_id
+);
+
+DELETE FROM analysis_alerts WHERE target_id = $target_id;
+""";
             delete.Parameters.AddWithValue("$target_id", targetId.ToString());
             await delete.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -57,6 +64,33 @@ VALUES (
         }
 
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<AnalysisAlert?> GetAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await using var connection = connectionFactory.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+SELECT
+    id,
+    target_id,
+    target_name,
+    candidate_group,
+    candidate_norad_id,
+    candidate_name,
+    distance_km,
+    approach_time,
+    severity,
+    created_at
+FROM analysis_alerts
+WHERE id = $id;
+""";
+        command.Parameters.AddWithValue("$id", id.ToString());
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken) ? ReadAlert(reader) : null;
     }
 
     public async Task<IReadOnlyCollection<AnalysisAlert>> ListAsync(CancellationToken cancellationToken)

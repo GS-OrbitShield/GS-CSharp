@@ -83,7 +83,14 @@ ORDER BY created_at DESC;
         await using (var deleteAlerts = connection.CreateCommand())
         {
             deleteAlerts.Transaction = (SqliteTransaction)transaction;
-            deleteAlerts.CommandText = "DELETE FROM analysis_alerts WHERE target_id = $id;";
+            deleteAlerts.CommandText = """
+DELETE FROM analysis_alert_simulation_points
+WHERE alert_id IN (
+    SELECT id FROM analysis_alerts WHERE target_id = $id
+);
+
+DELETE FROM analysis_alerts WHERE target_id = $id;
+""";
             deleteAlerts.Parameters.AddWithValue("$id", id.ToString());
             await deleteAlerts.ExecuteNonQueryAsync(cancellationToken);
         }

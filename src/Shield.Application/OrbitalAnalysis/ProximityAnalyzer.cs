@@ -41,7 +41,10 @@ public sealed class ProximityAnalyzer
             {
                 Candidate = candidate.Tle,
                 Time = target.States[bestIndex].Time,
-                DistanceKm = bestDistance
+                DistanceKm = bestDistance,
+                TargetStateIndex = bestIndex,
+                CandidateStateIndex = bestIndex,
+                SimulationPoints = BuildSimulationWindow(target, candidate, bestIndex)
             });
         }
 
@@ -58,5 +61,47 @@ public sealed class ProximityAnalyzer
         var dz = a.PositionZ - b.PositionZ;
 
         return Math.Sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    private static IReadOnlyCollection<CloseApproachSimulationPoint> BuildSimulationWindow(
+        PropagatedObject target,
+        PropagatedObject candidate,
+        int centerIndex)
+    {
+        const int windowMinutes = 60;
+
+        if (target.States.Count < 2)
+        {
+            return
+            [
+                new CloseApproachSimulationPoint
+                {
+                    TargetState = target.States[centerIndex],
+                    CandidateState = candidate.States[centerIndex],
+                    DistanceKm = DistanceKm(target.States[centerIndex], candidate.States[centerIndex])
+                }
+            ];
+        }
+
+        var step = target.States[1].Time - target.States[0].Time;
+        var halfWindowSize = step <= TimeSpan.Zero
+            ? 0
+            : (int)Math.Ceiling(TimeSpan.FromMinutes(windowMinutes).TotalSeconds / step.TotalSeconds);
+
+        var startIndex = Math.Max(0, centerIndex - halfWindowSize);
+        var endIndex = Math.Min(Math.Min(target.States.Count, candidate.States.Count) - 1, centerIndex + halfWindowSize);
+        var points = new List<CloseApproachSimulationPoint>(endIndex - startIndex + 1);
+
+        for (var i = startIndex; i <= endIndex; i++)
+        {
+            points.Add(new CloseApproachSimulationPoint
+            {
+                TargetState = target.States[i],
+                CandidateState = candidate.States[i],
+                DistanceKm = DistanceKm(target.States[i], candidate.States[i])
+            });
+        }
+
+        return points;
     }
 }
