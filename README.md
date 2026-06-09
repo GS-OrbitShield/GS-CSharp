@@ -1,7 +1,16 @@
 # Shield
 
-Shield e uma PoC em .NET para monitoramento de risco orbital. O sistema sincroniza TLEs do CelesTrak, permite cadastrar alvos de analise, executa uma analise de proximidade contra grupos de satelites/detritos e persiste alertas com pontos de simulacao. Alertas tambem podem ser emitidos para webhooks cadastrados.
+Shield é uma PoC em .NET para monitoramento de risco orbital. O sistema sincroniza TLEs do CelesTrak, permite cadastrar alvos de analise, executa uma analise de proximidade contra grupos de satelites/detritos e persiste alertas com pontos de simulacao. Alertas tambem podem ser emitidos para webhooks cadastrados.
 
+## Integrantes
+
+| Nome | RM |
+| --- | --- |
+| Arthur Cotrick Pagani | RM554510 |
+| Diogo Leles Franciulli | RM558487 |
+| Felipe Sousa de Oliveira | RM559085 |
+| Ryan Brito Pereira Ramos | RM554497 |
+| Vitor Chaves | RM557067 |
 
 ## Arquitetura
 
