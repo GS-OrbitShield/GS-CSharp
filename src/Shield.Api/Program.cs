@@ -1,13 +1,25 @@
 using Shield.Application.AnalysisTargets;
 using Shield.Application.OrbitalAnalysis;
+using Shield.Application.Propagation;
 using Shield.Application.Webhooks;
 using Shield.Domain.Analysis;
 using Shield.Domain.Webhooks;
 using Shield.Infrastructure.Persistence;
+using Shield.Infrastructure.Propagation;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy
+            .AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton(new DatabaseOptions
 {
@@ -19,6 +31,7 @@ builder.Services.AddSingleton<IAnalysisTargetRepository, AnalysisTargetRepositor
 builder.Services.AddSingleton<IAnalysisAlertRepository, AnalysisAlertRepository>();
 builder.Services.AddSingleton<IAnalysisAlertSimulationRepository, AnalysisAlertSimulationRepository>();
 builder.Services.AddSingleton<IWebhookRepository, WebhookRepository>();
+builder.Services.AddSingleton<IOrbitPropagationService, Sgp4OrbitPropagationService>();
 builder.Services.AddSingleton<SyntheticTleFactory>();
 builder.Services.AddSingleton<CreateAnalysisTargetUseCase>();
 builder.Services.AddSingleton<ListAnalysisTargetsUseCase>();
@@ -37,6 +50,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("Frontend");
 
 app.UseAuthorization();
 
